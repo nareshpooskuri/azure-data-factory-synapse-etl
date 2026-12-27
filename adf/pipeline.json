@@ -1,0 +1,25 @@
+{
+  "name": "pl_orders_to_synapse",
+  "properties": {
+    "description": "Copy orders from ADLS Gen2 to Azure Synapse dedicated SQL pool",
+    "activities": [
+      {
+        "name": "CopyOrdersToSynapse",
+        "type": "Copy",
+        "inputs": [{"referenceName": "ds_orders_csv", "type": "DatasetReference"}],
+        "outputs": [{"referenceName": "ds_synapse_orders", "type": "DatasetReference"}],
+        "typeProperties": {
+          "source": {"type": "DelimitedTextSource"},
+          "sink": {"type": "SqlDWSink", "allowPolyBase": true},
+          "enableStaging": true
+        }
+      },
+      {
+        "name": "TransformOrders",
+        "type": "Script",
+        "dependsOn": [{"activity": "CopyOrdersToSynapse", "dependencyConditions": ["Succeeded"]}],
+        "typeProperties": {"scripts": [{"type": "Query", "text": "EXEC dbo.usp_transform_orders;"}]}
+      }
+    ]
+  }
+}
